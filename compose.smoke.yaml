@@ -1,0 +1,4 @@
+# Compose >= 2.24.4. The disposable deployment uses no host ports.
+services:
+  api:
+    ports: !reset []

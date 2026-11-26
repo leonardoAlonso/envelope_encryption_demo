@@ -1,0 +1,16 @@
+# Compose >= 2.24.4. Resolve dependencies without building the application first.
+services:
+  api:
+    build: !reset null
+    image: python:3.14-slim-bookworm
+    user: '0:0'
+    working_dir: /source
+    volumes:
+      - .:/source
+    entrypoint: [sh, -ec]
+    command:
+      - |
+        python -m venv /tmp/lock-tools
+        /tmp/lock-tools/bin/pip install --disable-pip-version-check uv==0.9.8
+        /tmp/lock-tools/bin/uv pip compile requirements.in --python-version 3.14 --generate-hashes --output-file requirements.lock
+        /tmp/lock-tools/bin/uv pip compile requirements-test.in --python-version 3.14 --constraint requirements.lock --generate-hashes --output-file requirements-test.lock

@@ -1,0 +1,26 @@
+# Exact runtime dependency set for CPython 3.14/Linux.
+# Resolver verification pending: Docker/network unavailable in authoring sandbox.
+annotated-doc==0.0.4
+annotated-types==0.7.0
+anyio==4.12.1
+asyncpg==0.31.0
+boto3==1.42.30
+botocore==1.42.30
+cffi==2.0.0
+click==8.3.1
+cryptography==46.0.3
+fastapi==0.128.0
+h11==0.16.0
+idna==3.11
+jmespath==1.0.1
+pycparser==2.23
+pydantic==2.12.5
+pydantic-core==2.41.5
+python-dateutil==2.9.0.post0
+s3transfer==0.16.0
+six==1.17.0
+starlette==0.50.0
+typing-extensions==4.15.0
+typing-inspection==0.4.2
+urllib3==2.6.3
+uvicorn==0.40.0

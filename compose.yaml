@@ -1,0 +1,78 @@
+name: envelope-encryption
+x-app: &app
+  build:
+    context: .
+    target: runtime
+  environment: &environment
+    DATABASE_URL: postgresql://notes:local-demo-only@postgres:5432/notes
+    KMS_ENDPOINT_URL: http://floci:4566
+    AWS_REGION: us-east-1
+    AWS_ACCESS_KEY_ID: test
+    AWS_SECRET_ACCESS_KEY: test
+    AWS_EC2_METADATA_DISABLED: 'true'
+    ACTIVE_KMS_KEY: ${ACTIVE_KMS_KEY:-alias/notes-v1}
+    POOL_MAX_SIZE: '5'
+    KMS_CONCURRENCY: '4'
+  init: true
+services:
+  postgres:
+    image: postgres:18-bookworm
+    environment:
+      POSTGRES_USER: notes
+      POSTGRES_PASSWORD: local-demo-only
+      POSTGRES_DB: notes
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./scripts/init-test-db.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U notes -d notes']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  floci:
+    image: ${FLOCI_IMAGE:-floci/floci:2.2.0}
+    environment:
+      FLOCI_STORAGE_MODE: persistent
+      FLOCI_STORAGE_PERSISTENT_PATH: /app/data
+    ports:
+      - '127.0.0.1:4566:4566'
+    volumes:
+      - floci-data:/app/data
+    # KMS readiness is probed by setup, including encryption-context checks.
+    # No host port or Docker socket is needed for KMS.
+  setup:
+    <<: *app
+    command: [python, -m, app.cli, setup]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      floci:
+        condition: service_started
+  api:
+    <<: *app
+    ports:
+      - '127.0.0.1:8000:8000'
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    stop_grace_period: 20s
+  tests:
+    <<: *app
+    profiles: [testing]
+    build:
+      context: .
+      target: test
+    environment:
+      <<: *environment
+      DATABASE_URL: postgresql://notes:local-demo-only@postgres:5432/notes_test
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+volumes:
+  postgres-data:
+  floci-data:
