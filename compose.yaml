@@ -40,6 +40,15 @@ services:
       - floci-data:/app/data
     # KMS readiness is probed by setup, including encryption-context checks.
     # No host port or Docker socket is needed for KMS.
+  floci-ui:
+    image: floci/floci-ui:latest
+    environment:
+      FLOCI_ENDPOINT: http://floci:4566
+    ports:
+      - '127.0.0.1:4500:4500'
+    depends_on:
+      floci:
+        condition: service_started
   setup:
     <<: *app
     command: [python, -m, app.cli, setup]
